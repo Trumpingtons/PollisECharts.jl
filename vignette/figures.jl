@@ -1,7 +1,7 @@
 # The figures of the vignette: each chart written as a page by save_html, then photographed in a browser at a
-# viewport of 900 x 432 (figure1.png to figure3.png) or 900 x 500 (figure4.png, figure5.png). Run from this folder:
-# julia --project=.. figures.jl
-using PollisECharts
+# viewport of 900 x 432 (figure1.png to figure3.png, figure6.png) or 900 x 500 (figure4.png, figure5.png). Run from this
+# folder, in an environment with PollisECharts and PollisDatasets: julia --project=ENV figures.jl
+using PollisECharts, PollisDatasets
 
 # Figure 1: the errors of three Riemann sums of exp over [0, 1], from a table, one line for each rule
 riemann_sum(f, n; θ = 0.0) = sum(f((k - 1 + θ) / n) for k in 1:n) / n
@@ -45,3 +45,12 @@ c5 = surface([r * cos(t) for r in r, t in θ], [r * sin(t) for r in r, t in θ],
     names = ("Re z", "Im z", "Im √z"))
 title!(c5, "The two sheets of √z")
 save_html("figure5.html", c5)
+
+# Figure 6: the 169 products of the Grocery Store Baskets, each by the number of baskets it is in
+counts = Dict{String,Int}()
+for item in dataset("groceries").item
+    counts[item] = get(counts, item, 0) + 1
+end
+c6 = word_cloud(counts; sizes = (10, 64))
+title!(c6, "169 products of 9,835 baskets, by how often they were bought")
+save_html("figure6.html", c6)

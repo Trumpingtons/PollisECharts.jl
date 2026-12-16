@@ -1,6 +1,6 @@
 name = "PollisECharts"
 uuid = "89d72155-c7fe-459b-9590-c2e03dfd235a"
-version = "0.2.0"
+version = "0.2.5"
 authors = ["Antonio Saragga Seabra"]
 
 [deps]

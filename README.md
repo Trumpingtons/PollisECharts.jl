@@ -22,6 +22,7 @@ save_html("chart.html", c)
 | `waterfall` | A running total, step by step, that may cross zero |
 | `domain_colouring` | A function of a complex variable, by colour |
 | `surface` | A surface in 3D, drawn by ECharts GL |
+| `word_cloud` | Words sized by their weights, drawn by echarts-wordcloud |
 | `catalogue()` | The chart types, a list that grows |
 | `title!`, `xaxis!`, `yaxis!`, `legend!`, `option!` | Any key of the option |
 | `html`, `save_html` | The chart as HTML, or a page of its own |
@@ -31,4 +32,4 @@ Jupyter and Google Colab show its HTML, which loads ECharts 6.0.0 from jsDelivr.
 
 The vignette, `vignette/PollisECharts.tex`, shows the functions with figures.
 
-MIT licence. ECharts (Apache License 2.0) and ECharts GL (BSD 3-Clause) are not included.
+MIT licence. ECharts (Apache License 2.0), ECharts GL (BSD 3-Clause) and echarts-wordcloud (ISC) are not included.

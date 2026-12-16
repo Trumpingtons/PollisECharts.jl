@@ -118,9 +118,40 @@ received(c) = JSON.parse(repr(MIME(PollisECharts.MIME_TYPE), c))
         @test !PollisECharts.uses_gl(echart(; series = (type = "line", data = [1, 2])))
     end
 
+    @testset "Word clouds, drawn by echarts-wordcloud" begin
+        w = word_cloud(["eggs", "milk", "bread"], [6, 25, 18])
+        r = received(w)
+        series = r["option"]["series"][1]
+        @test series["type"] == "wordCloud" && series["shape"] == "circle"
+        # The heaviest word first, each word with the colours in turn
+        @test [(d["name"], d["value"]) for d in series["data"]] == [("milk", 25), ("bread", 18), ("eggs", 6)]
+        @test [d["textStyle"]["color"] for d in series["data"]] == PollisECharts.WORD_CLOUD_COLOURS[1:3]
+        @test series["sizeRange"] == [12, 56] && series["rotationRange"] == [0, 0]
+        @test r["wordcloud"] == true && !haskey(r, "gl") && !haskey(r["option"], "xAxis")
+        @test !haskey(received(line([1, 2], [3, 4])), "wordcloud")
+        # From a dictionary of counts and from the columns of a table, the same words
+        d = received(word_cloud(Dict("eggs" => 6, "milk" => 25, "bread" => 18)))["option"]["series"][1]["data"]
+        t = received(word_cloud((item = ["eggs", "milk", "bread"], n = [6, 25, 18]), :item, :n))["option"]["series"][1]["data"]
+        @test d == t == series["data"]
+        # Colours in turn past the end of the palette, words turned upright, keys of the series
+        many = received(word_cloud(string.('a':'k'), 11:-1:1; colours = ["#000", "#fff"], rotate = true, gridSize = 2))
+        ms = many["option"]["series"][1]
+        @test [x["textStyle"]["color"] for x in ms["data"]][1:3] == ["#000", "#fff", "#000"]
+        @test ms["rotationRange"] == [-90, 90] && ms["gridSize"] == 2
+        @test_throws DimensionMismatch word_cloud(["a", "b"], [1])
+        @test_throws ArgumentError word_cloud(["a", "b"], [1, -1])
+        @test_throws ArgumentError word_cloud(["a"], [NaN])
+        # echarts-wordcloud loaded in HTML only for a word cloud, after ECharts
+        @test occursin(PollisECharts.ECHARTS_WORDCLOUD_URL, html(w))
+        @test !occursin(PollisECharts.ECHARTS_WORDCLOUD_URL, html(line([1, 2], [3, 4])))
+        @test !occursin(PollisECharts.ECHARTS_GL_URL, html(w))
+        # A </script> in a word cannot end the script of the HTML
+        @test !occursin("</script><", html(word_cloud(["</script><b>"], [1])))
+    end
+
     @testset "The catalogue" begin
         types = catalogue()
-        @test [t.name for t in types] == ["Line", "Scatter", "Bar", "Waterfall", "Domain Colouring", "Surface"]
+        @test [t.name for t in types] == ["Line", "Scatter", "Bar", "Waterfall", "Domain Colouring", "Surface", "Word Cloud"]
         @test all(t -> isdefined(PollisECharts, t.function), types)
         @test all(t -> !isempty(t.description) && !isempty(t.built_from), types)
         @test_throws ArgumentError PollisECharts.register_chart_type!(PollisECharts.ChartType("Again", :waterfall, "d", "b"))

@@ -5,21 +5,22 @@ Charts of Apache ECharts written from Julia, with nothing but JSON.jl and Tables
 ECharts, a tree of keys and values, kept as a `Dict`: [`echart`](@ref) starts one, [`line!`](@ref),
 [`scatter!`](@ref) and [`bar!`](@ref) add series from vectors or from the columns of a table, [`waterfall`](@ref)
 draws a running total step by step, [`domain_colouring`](@ref) a function of a complex variable by colour,
-[`surface`](@ref) a surface in three dimensions, [`catalogue`](@ref) lists every chart type, and [`title!`](@ref),
+[`surface`](@ref) a surface in three dimensions, [`word_cloud`](@ref) words in sizes that follow their weights,
+[`catalogue`](@ref) lists every chart type, and [`title!`](@ref),
 [`xaxis!`](@ref), [`yaxis!`](@ref), [`legend!`](@ref) and [`option!`](@ref) set the rest. Any key of ECharts'
 option can be given, as it is named there.
 
 A chart is shown as its option, under the type `application/vnd.pollis.echarts+json`, which Pollis draws with its own
 copy of ECharts in notebooks and in its Plots tab; and as HTML, which loads ECharts from a public address, for
-Jupyter, Google Colab and web pages. Charts in three dimensions are drawn by ECharts GL, which Pollis has beside
-ECharts and the HTML loads when a chart needs it. [`save_html`](@ref) writes a chart as a page of its own.
+Jupyter, Google Colab and web pages. Charts in three dimensions are drawn by ECharts GL, and word clouds by
+echarts-wordcloud, which Pollis has beside ECharts and the HTML loads when a chart needs them. [`save_html`](@ref) writes a chart as a page of its own.
 """
 module PollisECharts
 
 using JSON
 using Tables
 
-export EChart, echart, line, line!, scatter, scatter!, bar, bar!, waterfall, domain_colouring, surface, catalogue, title!,
+export EChart, echart, line, line!, scatter, scatter!, bar, bar!, waterfall, domain_colouring, surface, word_cloud, catalogue, title!,
     xaxis!, yaxis!, legend!, option!, html, save_html
 
 """The type a chart is shown as in Pollis: its option and height as JSON, drawn by Pollis's copy of ECharts."""
@@ -36,6 +37,12 @@ const ECHARTS_GL_VERSION = "2.1.0"
 
 """Where the HTML of a chart in three dimensions loads ECharts GL from, outside Pollis."""
 const ECHARTS_GL_URL = "https://cdn.jsdelivr.net/npm/echarts-gl@$(ECHARTS_GL_VERSION)/dist/echarts-gl.min.js"
+
+"""The version of echarts-wordcloud, the extension of ECharts for word clouds, as Pollis has it."""
+const ECHARTS_WORDCLOUD_VERSION = "2.1.0"
+
+"""Where the HTML of a word cloud loads echarts-wordcloud from, outside Pollis."""
+const ECHARTS_WORDCLOUD_URL = "https://cdn.jsdelivr.net/npm/echarts-wordcloud@$(ECHARTS_WORDCLOUD_VERSION)/dist/echarts-wordcloud.min.js"
 
 """
     EChart
@@ -229,6 +236,7 @@ include("catalogue.jl")
 include("catalogue/waterfall.jl")
 include("catalogue/domain_colouring.jl")
 include("catalogue/surface.jl")
+include("catalogue/word_cloud.jl")
 
 """The series of ECharts GL, and the components that hold them."""
 const GL_SERIES = ("surface", "scatter3D", "bar3D", "line3D", "lines3D", "polygons3D", "map3D", "scatterGL", "graphGL", "flowGL", "linesGL")
@@ -241,8 +249,19 @@ function uses_gl(c::EChart)
     return any(s -> s isa AbstractDict && get(s, "type", "") in GL_SERIES, series isa AbstractVector ? series : Any[series])
 end
 
-"""What a chart is drawn from: its option, its height, and whether it needs ECharts GL."""
-spec(c::EChart) = (d = Dict{String,Any}("option" => c.option, "height" => c.height); uses_gl(c) && (d["gl"] = true); d)
+"""Whether the chart `c` needs echarts-wordcloud: a word cloud series in its option."""
+function uses_wordcloud(c::EChart)
+    series = get(c.option, "series", Any[])
+    return any(s -> s isa AbstractDict && get(s, "type", "") == "wordCloud", series isa AbstractVector ? series : Any[series])
+end
+
+"""What a chart is drawn from: its option, its height, and whether it needs ECharts GL or echarts-wordcloud."""
+function spec(c::EChart)
+    d = Dict{String,Any}("option" => c.option, "height" => c.height)
+    uses_gl(c) && (d["gl"] = true)
+    uses_wordcloud(c) && (d["wordcloud"] = true)
+    return d
+end
 
 # The JSON of a chart, safe inside a <script>: a "</" in a string must not end it
 json_of(c::EChart) = replace(JSON.json(spec(c)), "</" => "<\\/")
@@ -271,7 +290,7 @@ const LOG_LABELS = """
     html(c::EChart)
 
 The HTML of `c`: a `<div>` and a script that draws the chart in it with ECharts, loaded once from jsDelivr, and
-ECharts GL too for a chart in three dimensions. It is the chart as Jupyter, Google Colab and web pages show it.
+ECharts GL too for a chart in three dimensions, and echarts-wordcloud for a word cloud. It is the chart as Jupyter, Google Colab and web pages show it.
 """
 function html(c::EChart)
     id = "pollis-echart-$(time_ns())-$(COUNTER[] += 1)"
@@ -301,9 +320,12 @@ function html(c::EChart)
         }
         s.addEventListener("load", then);
       };
+      var withWordCloud = function () {$(uses_wordcloud(c) ? """
+        load("$ECHARTS_WORDCLOUD_URL", "data-pollis-echarts-wordcloud", draw);""" : " draw();")
+      };
       var withGl = function () {$(uses_gl(c) ? """
-        if (window.echarts.graphicGL) { draw(); return; }
-        load("$ECHARTS_GL_URL", "data-pollis-echarts-gl", draw);""" : " draw();")
+        if (window.echarts.graphicGL) { withWordCloud(); return; }
+        load("$ECHARTS_GL_URL", "data-pollis-echarts-gl", withWordCloud);""" : " withWordCloud();")
       };
       if (window.echarts) { withGl(); return; }
       load("$ECHARTS_URL", "data-pollis-echarts", withGl);
@@ -322,8 +344,8 @@ end
 """
     save_html(path, c::EChart; title = "Chart")
 
-Writes `c` as a web page of its own to `path`, which loads ECharts, and ECharts GL for a chart in three dimensions,
-from jsDelivr when it is opened, and returns `path`.
+Writes `c` as a web page of its own to `path`, which loads ECharts, ECharts GL for a chart in three dimensions and
+echarts-wordcloud for a word cloud, from jsDelivr when it is opened, and returns `path`.
 """
 function save_html(path::AbstractString, c::EChart; title::AbstractString = "Chart")
     page = """

@@ -35,18 +35,18 @@
 
 \begin{factsheet}
 \fact{Purpose}{To draw the charts of Pollis's panels, notebooks and Companions in seconds: lines, points, bars and waterfalls from
-  vectors or tables, functions of a complex variable by colour, surfaces in 3D, and any other chart of ECharts
+  vectors or tables, functions of a complex variable by colour, surfaces in 3D, word clouds, and any other chart of ECharts
   through its option, without a plotting library compiled in Julia.}
 \fact{Functions}{\fn{echart}; \fn{line}, \fn{scatter}, \fn{bar} and their \fn{line!}, \fn{scatter!}, \fn{bar!}; \fn{waterfall};
-  \fn{domain\_colouring}; \fn{surface}; \fn{catalogue};
+  \fn{domain\_colouring}; \fn{surface}; \fn{word\_cloud}; \fn{catalogue};
   \fn{title!}, \fn{xaxis!}, \fn{yaxis!}, \fn{legend!}, \fn{option!}; \fn{html} and \fn{save\_html}.}
 \fact{Package}{\package{PollisECharts}{https://github.com/Trumpingtons/PollisECharts.jl}, MIT. Depends on JSON.jl and Tables.jl
-  only; draws with Apache ECharts 6.0.0 (\nmcite{li2018}{Li et al., 2018}), and surfaces with ECharts GL 2.1.0,
-  which it does not carry: Pollis has its own copies, and other places load them from jsDelivr.}
-\fact{Checked}{69 tests: each chart's JSON read back key by key, gaps for \fn{NaN}, \fn{Inf} and \fn{missing}, options merged
+  only; draws with Apache ECharts 6.0.0 (\nmcite{li2018}{Li et al., 2018}), surfaces with ECharts GL 2.1.0 and word
+  clouds with echarts-wordcloud 2.1.0, which it does not carry: Pollis has its own copies, and other places load them from jsDelivr.}
+\fact{Checked}{85 tests: each chart's JSON read back key by key, gaps for \fn{NaN}, \fn{Inf} and \fn{missing}, options merged
   key by key, series from tables of columns and of rows, the waterfall's bars against their totals, also across zero,
   colours of domain colouring worked by hand, the order of a surface's points, ECharts GL asked for by surfaces
-  alone, every chart type of the catalogue defined, and HTML that a \fn{</script>} in a name cannot break. The
+  alone, the words of a word cloud from the heaviest and echarts-wordcloud asked for by word clouds alone, every chart type of the catalogue defined, and HTML that a \fn{</script>} in a name cannot break. The
   figures of this vignette, drawn in a browser.}
 \end{factsheet}
 
@@ -105,7 +105,8 @@ waterfall(["Revenue", "Materials", "Wages", "Energy", "Grants", "Tax"],
 \section{The catalogue of chart types}
 \fn{catalogue()} lists the chart types of the package, as a table with a row for each: its name, its function, what
 it shows and the series of ECharts it is built from. Line, Scatter and Bar are ECharts' own series; Waterfall and
-Domain Colouring are built from them, Surface from a series of ECharts GL, and the list grows, with a type for each
+Domain Colouring are built from them, Surface from a series of ECharts GL, Word Cloud from one of echarts-wordcloud,
+and the list grows, with a type for each
 chart that ECharts does not draw in one series.
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}P{0.14\linewidth}P{0.15\linewidth}LP{0.24\linewidth}@{}}
@@ -120,6 +121,7 @@ Domain Colouring & \fn{domain\_colouring} & A function of a complex variable, by
   each cell\\
 Surface & \fn{surface} & A surface in 3D, the graph of a function or given by parameters & Surface series of
   ECharts GL\\
+Word Cloud & \fn{word\_cloud} & Words in sizes that follow their weights & Series of echarts-wordcloud\\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -164,6 +166,31 @@ surface(-2:0.1:2, -2:0.1:2, [exp(-x^2 - y^2) for x in -2:0.1:2, y in -2:0.1:2])
 \chartfigure{figure5.png}{Figure 5. The imaginary part of $\sqrt z$ above the plane of $z$, given by parameters: the
   two sheets of the square root meet along the negative reals, and the surface turns twice round 0 before it closes.}
 
+\section{Word clouds}
+\fn{word\_cloud} draws words in sizes that follow their weights, such as how often each occurs, with the word cloud
+series of echarts-wordcloud, an extension of ECharts. The heaviest word is drawn first, in the middle, and the others
+round it as they fit; the words take the colours of ECharts' palette in turn, from the heaviest, and the mouse over a
+word shows its weight. The words come as two vectors, as a dictionary of words and weights, such as counts, or as two
+columns of a table. \fn{sizes} sets the smallest and largest sizes of the words in pixels, 12 and 56 by default;
+\fn{shape} the shape of the cloud, a circle by default, or a cardioid, a diamond, a triangle, a pentagon or a star;
+and \fn{rotate = true} turns some words upright.
+
+Figure~6 counts the products of the Grocery Store Baskets of PollisDatasets.jl, a month of a grocery outlet's sales,
+9,835 baskets of 169 product categories (\nmcite{hahsler2006}{Hahsler, Hornik and Reutterer, 2006}): whole milk is in
+2,513 baskets, other vegetables in 1,903 and rolls and buns in 1,809, and the rarest product in one.
+\begin{lstlisting}
+using PollisDatasets
+counts = Dict{String,Int}()
+for item in dataset("groceries").item
+    counts[item] = get(counts, item, 0) + 1
+end
+c = word_cloud(counts; sizes = (10, 64))
+title!(c, "169 products of 9,835 baskets, by how often they were bought")
+word_cloud(["milk", "bread", "eggs"], [25, 18, 6]; shape = "diamond", rotate = true)
+\end{lstlisting}
+\chartfigure{figure6.png}{Figure 6. The 169 products of the Grocery Store Baskets, each in a size that follows the
+  number of baskets it is in, from 2,513 for whole milk to one.}
+
 \section{Any option of ECharts}
 \fn{option!} merges keys into a chart's option, dictionaries key by key and all else replaced, so that every feature
 of ECharts is at hand: Figure~3 adds the zoom of ECharts, a slider below the x axis and the mouse wheel over the
@@ -182,22 +209,22 @@ echart(Dict("series" => [Dict("type" => "pie", "data" => [3, 5, 2])]))
 \section{Where a chart is drawn}
 A chart is shown in the form the place showing it reads.
 \begin{center}\small
-\begin{tabularx}{\linewidth}{@{}P{0.27\linewidth}P{0.3\linewidth}L@{}}
+\begin{tabularx}{\linewidth}{@{}P{0.22\linewidth}P{0.37\linewidth}L@{}}
 \toprule
 \textbf{Where} & \textbf{As} & \textbf{Drawn by}\\
 \midrule
 Pollis: notebooks & \fn{application/vnd.pollis.echarts+json} & Pollis's notebook renderer, with Pollis's copy of
   ECharts\\
 Pollis: the Plots tab, from the REPL & \fn{application/vnd.pollis.echarts+json} & The Plots tab, with the same copy\\
-Jupyter, Google Colab & \fn{text/html} & The page, which loads ECharts 6.0.0 from jsDelivr once, and ECharts GL
-  2.1.0 for a surface\\
+Jupyter, Google Colab & \fn{text/html} & The page, which loads ECharts 6.0.0 from jsDelivr once, ECharts GL
+  2.1.0 for a surface and echarts-wordcloud 2.1.0 for a word cloud\\
 A file & \fn{save\_html(path, c)} & The browser that opens it\\
 \bottomrule
 \end{tabularx}
 \end{center}
 In Pollis a chart carries no copy of ECharts, so a notebook of many charts stays small. A chart with a series or
 component of ECharts GL says so in its JSON (\fn{"gl": true}), and only then is ECharts GL loaded, in Pollis as in
-the HTML. Pollis draws a chart in
+the HTML; a word cloud likewise, with \fn{"wordcloud": true}, for echarts-wordcloud. Pollis draws a chart in
 ECharts' dark theme when Pollis is dark, on a transparent background.
 
 \section{How light it is}
@@ -219,7 +246,7 @@ The first chart of PollisECharts is its JSON, which the page then draws in a fra
 a PNG file.
 
 \section{How it was checked}
-The 69 tests read each chart's JSON back with JSON.jl and compare it with the option expected, key by key: the series
+The 85 tests read each chart's JSON back with JSON.jl and compare it with the option expected, key by key: the series
 and their data, gaps for \fn{NaN}, \fn{Inf} and \fn{missing}, options merged into the defaults and into each other,
 series from a table of columns grouped by a column and from a vector of rows, the bases, rises, falls and total of a
 waterfall, also one whose total crosses zero, the catalogue, every type with its function and none registered
@@ -228,12 +255,16 @@ domain colouring are checked against values worked by hand: 1 is \fn{\#d10000}, 
 \fn{\#290000}, the darkest; without the level lines 1 is pure red, $-1$ cyan and $i$ yellow-green
 (\fn{\#80ff00}), a \fn{NaN} is grey and an infinity white; the labels of its axes fall on round numbers. A surface's points are checked in the order ECharts GL reads them, rows of
 $y$ with $x$ increasing for a graph and the parameters as the last two values of each point for a parametric
-surface, and the JSON and HTML of a chart ask for ECharts GL when it has a surface and only then. The figures of
-this vignette were drawn by \fn{save\_html} and photographed in a browser; the labs of Chapters~2 and 3 of
-\emph{Riemann: A Companion} draw their charts with the package.
+surface, and the JSON and HTML of a chart ask for ECharts GL when it has a surface and only then. The words of a
+word cloud are checked in order from the heaviest, with the colours in turn past the end of the palette, the same
+from vectors, a dictionary and a table, and weights that are negative or not finite refused; its JSON and HTML ask
+for echarts-wordcloud when it has a word cloud and only then. The figures of this vignette were drawn by
+\fn{save\_html} and photographed in a browser; the labs of Chapters~2 to 7 of \emph{The Shape of Space: A
+Companion to Bernhard Riemann} draw their charts with the package.
 
 \section{References}
 {\footnotesize\raggedright\setlength{\parskip}{1pt}
+\nmref{hahsler2006}{Hahsler, M., Hornik, K. and Reutterer, T. (2006). Implications of probabilistic data modeling for mining association rules. In M. Spiliopoulou et al., eds, \emph{From Data and Information Analysis to Knowledge Engineering}, 598--605. Springer, Berlin. \href{https://doi.org/10.1007/3-540-31314-1_73}{\color{pblue}doi:10.1007/3-540-31314-1\_73}}
 \nmref{li2018}{Li, D., Mei, H., Shen, Y., Su, S., Zhang, W., Wang, J., Zu, M. and Chen, W. (2018). ECharts: A declarative framework for rapid construction of web-based visualization. \emph{Visual Informatics} 2(2), 136--146. \nmdoi{10.1016/j.visinf.2018.04.011}}
 \nmref{wegert2012}{Wegert, E. (2012). \emph{Visual Complex Functions: An Introduction with Phase Portraits}. Birkhäuser, Basel. \nmdoi{10.1007/978-3-0348-0180-5}}
 }
