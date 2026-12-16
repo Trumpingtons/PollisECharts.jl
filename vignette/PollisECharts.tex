@@ -2,42 +2,20 @@
 % Compile from this folder with: julia -e 'using PollisTeX; display(compile("PollisECharts.tex"))'
 % The times of How light it is were measured on 16 December 2026, with Julia 1.13.4 on an Apple M4; the figures are
 % drawn by figures.jl.
-\input{vignette_style}
+\documentclass{pollis}
+\title{PollisECharts: charts of Apache ECharts from Julia}
+\subtitle{A chart is the option of ECharts, written from Julia with nothing but JSON.jl and Tables.jl, drawn by Pollis's
+   own copy of ECharts in notebooks and in its Plots tab, and by a browser anywhere else}
+\kicker{Plotting}
+\series{Domain Packages}
+\author{2026 Antonio Saragga Seabra}
+\date{16 December 2026}
+\license{MIT}
+\contact{contact@pollis.org}
+\credit{Package written and checked with Claude Code (Anthropic) in Pollis.}
 \usepackage{graphicx}
 \usepackage{listings}
 
-% A package Pollis needs for a page of its own, not one that reproduces a paper: its own header, key facts and credit
-\renewcommand{\vignetteauthor}{Antonio Saragga Seabra}
-\renewcommand{\vignettedate}{16 December 2026}
-\renewcommand{\vignettelicense}{MIT}
-\fancyfoot[L]{\footnotesize\color{soft}\textbf{Pollis}\enspace Domain Packages\enspace·\enspace\nmtheme}
-\renewcommand{\nmhead}[3]{%
-  \renewcommand{\nmtheme}{#1}%
-  \thispagestyle{fancy}%
-  \begin{minipage}[c]{13mm}\pollislogo{11mm}\end{minipage}%
-  \begin{minipage}[c]{\dimexpr\linewidth-13mm\relax}
-    {\color{navy}\Large\bfseries Pollis}\enspace{\color{soft}Domain Packages}\hfill
-    {\color{deepamber}\small\bfseries\MakeUppercase{#1}}
-  \end{minipage}\par\vspace{7mm}
-  {\raggedright\color{navy}\fontsize{22}{26}\selectfont\bfseries #2\par}\vspace{4pt}
-  {\color{soft}\large #3}\par\vspace{5mm}}
-\renewcommand{\factsheet}[4]{%
-  \begin{tcolorbox}[enhanced, colback=pale, colframe=pale, boxrule=0pt, sharp corners,
-    left=7pt, right=7pt, top=5pt, bottom=5pt, fontupper=\small]
-  \begin{tabularx}{\linewidth}{@{}>{\leavevmode\bfseries\color{navy}}p{27mm}>{\leavevmode}X@{}}
-  Purpose & #1\\
-  Functions & #2\\
-  Package & #3\\
-  Checked & #4
-  \end{tabularx}
-  \end{tcolorbox}}
-\renewcommand{\nmcredit}{%
-  \par\vfill
-  \begin{minipage}[b]{0.78\linewidth}\footnotesize\color{soft}
-  Package written and checked with Claude Code (Anthropic) in Pollis.\par
-  \textcopyright\ 2026 \vignetteauthor\enspace·\enspace Licensed under \vignettelicense\enspace·\enspace\vignettedate
-  \end{minipage}\hfill
-  \begin{minipage}[b]{0.18\linewidth}\raggedleft\pollislogo{9mm}\par\vspace{2pt}{\footnotesize contact@pollis.org}\end{minipage}}
 \newcolumntype{R}{>{\raggedleft\arraybackslash}X}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
@@ -53,31 +31,29 @@
 \begin{document}
 \emergencystretch=3em
 
-\nmhead{Plotting}
-  {PollisECharts: charts of Apache ECharts from Julia}
-  {A chart is the option of ECharts, written from Julia with nothing but JSON.jl and Tables.jl, drawn by Pollis's
-   own copy of ECharts in notebooks and in its Plots tab, and by a browser anywhere else}
+\maketitle
 
-\factsheet
-  {To draw the charts of Pollis's panels, notebooks and Companions in seconds: lines, points, bars and waterfalls from
-   vectors or tables, functions of a complex variable by colour, surfaces in 3D, and any other chart of ECharts
-   through its option, without a plotting library compiled in Julia.}
-  {\fn{echart}; \fn{line}, \fn{scatter}, \fn{bar} and their \fn{line!}, \fn{scatter!}, \fn{bar!}; \fn{waterfall};
-   \fn{domain\_colouring}; \fn{surface}; \fn{catalogue};
-   \fn{title!}, \fn{xaxis!}, \fn{yaxis!}, \fn{legend!}, \fn{option!}; \fn{html} and \fn{save\_html}.}
-  {\package{PollisECharts}{https://github.com/Trumpingtons/PollisECharts.jl}, MIT. Depends on JSON.jl and Tables.jl
-   only; draws with Apache ECharts 6.0.0 (\nmcite{li2018}{Li et al., 2018}), and surfaces with ECharts GL 2.1.0,
-   which it does not carry: Pollis has its own copies, and other places load them from jsDelivr.}
-  {69 tests: each chart's JSON read back key by key, gaps for \fn{NaN}, \fn{Inf} and \fn{missing}, options merged
-   key by key, series from tables of columns and of rows, the waterfall's bars against their totals, also across zero,
-   colours of domain colouring worked by hand, the order of a surface's points, ECharts GL asked for by surfaces
-   alone, every chart type of the catalogue defined, and HTML that a \fn{</script>} in a name cannot break. The
-   figures of this vignette, drawn in a browser.}
+\begin{factsheet}
+\fact{Purpose}{To draw the charts of Pollis's panels, notebooks and Companions in seconds: lines, points, bars and waterfalls from
+  vectors or tables, functions of a complex variable by colour, surfaces in 3D, and any other chart of ECharts
+  through its option, without a plotting library compiled in Julia.}
+\fact{Functions}{\fn{echart}; \fn{line}, \fn{scatter}, \fn{bar} and their \fn{line!}, \fn{scatter!}, \fn{bar!}; \fn{waterfall};
+  \fn{domain\_colouring}; \fn{surface}; \fn{catalogue};
+  \fn{title!}, \fn{xaxis!}, \fn{yaxis!}, \fn{legend!}, \fn{option!}; \fn{html} and \fn{save\_html}.}
+\fact{Package}{\package{PollisECharts}{https://github.com/Trumpingtons/PollisECharts.jl}, MIT. Depends on JSON.jl and Tables.jl
+  only; draws with Apache ECharts 6.0.0 (\nmcite{li2018}{Li et al., 2018}), and surfaces with ECharts GL 2.1.0,
+  which it does not carry: Pollis has its own copies, and other places load them from jsDelivr.}
+\fact{Checked}{69 tests: each chart's JSON read back key by key, gaps for \fn{NaN}, \fn{Inf} and \fn{missing}, options merged
+  key by key, series from tables of columns and of rows, the waterfall's bars against their totals, also across zero,
+  colours of domain colouring worked by hand, the order of a surface's points, ECharts GL asked for by surfaces
+  alone, every chart type of the catalogue defined, and HTML that a \fn{</script>} in a name cannot break. The
+  figures of this vignette, drawn in a browser.}
+\end{factsheet}
 
 \tableofcontents
 \clearpage
 
-\nmsection{What the package is}
+\section{What the package is}
 Apache ECharts draws a chart from its \emph{option}: a tree of keys and values that names the axes, the series and
 their data, the title, the legend, the tooltip and the rest (\nmcite{li2018}{Li et al., 2018}). PollisECharts keeps a
 chart as that option, a \fn{Dict} in Julia, and writes it as JSON. A browser does the drawing, so the package compiles
@@ -86,7 +62,7 @@ no graphics of its own: it depends on JSON.jl and Tables.jl alone.
 An \fn{EChart} has two fields: \fn{option} and \fn{height}, in pixels; its width is that of the place it is drawn in.
 Functions build the option for the common charts, and any other key of ECharts can be given as it is named there.
 
-\nmsection{A first chart}
+\section{A first chart}
 \fn{line}, \fn{scatter} and \fn{bar} make a chart with one series; \fn{line!}, \fn{scatter!} and \fn{bar!} add
 series to a chart. A series with a \fn{name} appears in the legend. Keywords that are not the package's own are keys
 of the series in ECharts, such as \fn{step}, \fn{areaStyle}, \fn{showSymbol} or \fn{symbolSize}:
@@ -102,7 +78,7 @@ xaxis!(c; name = "x")
 \fn{legend!} set those parts of the option; an axis may be of \fn{type} \fn{"value"}, \fn{"log"}, \fn{"category"} or
 \fn{"time"}.
 
-\nmsection{Series from a table}
+\section{Series from a table}
 Each function also takes a table of Tables.jl and the names of its columns: \fn{x}, \fn{y} and, optionally,
 \fn{group}, which makes one series for each of its values. Figure~1 draws the errors of three Riemann sums of
 $\exp$ over $[0, 1]$, a table with one row for each rule and number of subintervals, on two log axes:
@@ -114,7 +90,7 @@ yaxis!(c; type = "log", name = "|error|")
 \chartfigure{figure1.png}{Figure 1. Errors of the left, midpoint and trapezoid sums of exp over [0, 1], from a table
   grouped by rule. Log axes label values from 0.001 to 99,999 as numbers and others as powers of ten.}
 
-\nmsection{Waterfalls}
+\section{Waterfalls}
 A waterfall chart shows how a total is built up step by step: each bar goes from the running total before a change to
 the total after it, increases in green and decreases in red, and a last bar gives the total reached
 (Figure~2). ECharts has no waterfall series: \fn{waterfall} stacks, on a transparent base, the rise or fall of each
@@ -126,7 +102,7 @@ waterfall(["Revenue", "Materials", "Wages", "Energy", "Grants", "Tax"],
 \chartfigure{figure2.png}{Figure 2. A waterfall from revenue to profit. \fn{start} sets the total the first bar
   starts from, and \fn{total = nothing} leaves the last bar out.}
 
-\nmsection{The catalogue of chart types}
+\section{The catalogue of chart types}
 \fn{catalogue()} lists the chart types of the package, as a table with a row for each: its name, its function, what
 it shows and the series of ECharts it is built from. Line, Scatter and Bar are ECharts' own series; Waterfall and
 Domain Colouring are built from them, Surface from a series of ECharts GL, and the list grows, with a type for each
@@ -150,7 +126,7 @@ Surface & \fn{surface} & A surface in 3D, the graph of a function or given by pa
 A new chart type is a file of \fn{src/catalogue/} that defines its function, with a docstring, and registers it with
 \fn{register\_chart\_type!}; the tests check that every type of the catalogue has its function.
 
-\nmsection{Functions of a complex variable}
+\section{Functions of a complex variable}
 A function of a complex variable takes a point of the plane to a point of the plane, so its graph lies in four
 dimensions. Domain colouring draws it on the plane of $z$ instead: the colour of each point says where $f(z)$ is,
 its argument as the hue and its modulus as the lightness (\nmcite{wegert2012}{Wegert, 2012}).
@@ -170,7 +146,7 @@ goes round it anticlockwise, and the other way round a pole (Figure~4). A functi
   where the colours turn anticlockwise, and poles at $i$ and $-i$, light, where they turn the other way. The rings are
   the level curves of the modulus.}
 
-\nmsection{Surfaces in 3D}
+\section{Surfaces in 3D}
 \fn{surface} draws a surface with the surface series of ECharts GL, the extension of ECharts for 3D, which can be
 turned with the mouse and zoomed with its wheel. \fn{surface(xs, ys, z)} draws the graph of a function, \fn{z[i, j]}
 above the point \fn{(xs[i], ys[j])}; \fn{surface(X, Y, Z)} a surface given by parameters, the point
@@ -188,7 +164,7 @@ surface(-2:0.1:2, -2:0.1:2, [exp(-x^2 - y^2) for x in -2:0.1:2, y in -2:0.1:2])
 \chartfigure{figure5.png}{Figure 5. The imaginary part of $\sqrt z$ above the plane of $z$, given by parameters: the
   two sheets of the square root meet along the negative reals, and the surface turns twice round 0 before it closes.}
 
-\nmsection{Any option of ECharts}
+\section{Any option of ECharts}
 \fn{option!} merges keys into a chart's option, dictionaries key by key and all else replaced, so that every feature
 of ECharts is at hand: Figure~3 adds the zoom of ECharts, a slider below the x axis and the mouse wheel over the
 chart, to 4,001 points of the function Riemann gave in 1854, which jumps in every interval. A whole option can be
@@ -203,7 +179,7 @@ echart(Dict("series" => [Dict("type" => "pie", "data" => [3, 5, 2])]))
 \chartfigure{figure3.png}{Figure 3. Riemann's function, summed to 2,000 terms, with ECharts' zoom: the slider below
   narrows the x axis, and so does the mouse wheel over the chart.}
 
-\nmsection{Where a chart is drawn}
+\section{Where a chart is drawn}
 A chart is shown in the form the place showing it reads.
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}P{0.27\linewidth}P{0.3\linewidth}L@{}}
@@ -224,7 +200,7 @@ component of ECharts GL says so in its JSON (\fn{"gl": true}), and only then is 
 the HTML. Pollis draws a chart in
 ECharts' dark theme when Pollis is dark, on a transparent background.
 
-\nmsection{How light it is}
+\section{How light it is}
 The package was made because a chart should not cost a long wait. On an Apple M4, with Julia 1.13.4, against
 CairoMakie 0.15.17 for the same line of ten points, already installed and precompiled:
 \begin{center}\small
@@ -242,7 +218,7 @@ CairoMakie into a new environment precompiled 41 packages in 249 seconds; Pollis
 The first chart of PollisECharts is its JSON, which the page then draws in a fraction of a second; that of CairoMakie
 a PNG file.
 
-\nmsection{How it was checked}
+\section{How it was checked}
 The 69 tests read each chart's JSON back with JSON.jl and compare it with the option expected, key by key: the series
 and their data, gaps for \fn{NaN}, \fn{Inf} and \fn{missing}, options merged into the defaults and into each other,
 series from a table of columns grouped by a column and from a vector of rows, the bases, rises, falls and total of a
@@ -256,11 +232,11 @@ surface, and the JSON and HTML of a chart ask for ECharts GL when it has a surfa
 this vignette were drawn by \fn{save\_html} and photographed in a browser; the labs of Chapters~2 and 3 of
 \emph{Riemann: A Companion} draw their charts with the package.
 
-\nmbacksection{References}
+\section{References}
 {\footnotesize\raggedright\setlength{\parskip}{1pt}
 \nmref{li2018}{Li, D., Mei, H., Shen, Y., Su, S., Zhang, W., Wang, J., Zu, M. and Chen, W. (2018). ECharts: A declarative framework for rapid construction of web-based visualization. \emph{Visual Informatics} 2(2), 136--146. \nmdoi{10.1016/j.visinf.2018.04.011}}
 \nmref{wegert2012}{Wegert, E. (2012). \emph{Visual Complex Functions: An Introduction with Phase Portraits}. Birkhäuser, Basel. \nmdoi{10.1007/978-3-0348-0180-5}}
 }
 
-\nmcredit
+\makecredit
 \end{document}
