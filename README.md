@@ -18,16 +18,17 @@ save_html("chart.html", c)
 
 | Function | What it does |
 |---|---|
-| `line`, `scatter`, `bar` (and `!`) | Series from vectors or from the columns of a table |
+| `line`, `scatter`, `bar` (and `!`) | Series from vectors or a table's columns |
 | `waterfall` | A running total, step by step, that may cross zero |
+| `domain_colouring` | A function of a complex variable, by colour |
+| `surface` | A surface in 3D, drawn by ECharts GL |
 | `catalogue()` | The chart types, a list that grows |
 | `title!`, `xaxis!`, `yaxis!`, `legend!`, `option!` | Any key of the option |
 | `html`, `save_html` | The chart as HTML, or a page of its own |
 
-In [Pollis](https://pollis.org), notebooks and the Plots tab draw a chart with Pollis's own copy of ECharts, from
-the type `application/vnd.pollis.echarts+json`. Jupyter and Google Colab show its HTML, which loads ECharts 6.0.0
-from jsDelivr.
+In [Pollis](https://pollis.org), notebooks and the Plots tab draw a chart with Pollis's own copy of ECharts.
+Jupyter and Google Colab show its HTML, which loads ECharts 6.0.0 from jsDelivr.
 
-The vignette, `vignette/PollisECharts.tex`, shows the functions with figures and compares loading times.
+The vignette, `vignette/PollisECharts.tex`, shows the functions with figures.
 
-MIT licence. ECharts is under the Apache License 2.0 and is not included.
+MIT licence. ECharts (Apache License 2.0) and ECharts GL (BSD 3-Clause) are not included.

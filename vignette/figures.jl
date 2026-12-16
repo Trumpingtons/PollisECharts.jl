@@ -1,5 +1,6 @@
 # The figures of the vignette: each chart written as a page by save_html, then photographed in a browser at a
-# viewport of 900 x 432 (figure1.png to figure3.png). Run from this folder: julia --project=.. figures.jl
+# viewport of 900 x 432 (figure1.png to figure3.png) or 900 x 500 (figure4.png, figure5.png). Run from this folder:
+# julia --project=.. figures.jl
 using PollisECharts
 
 # Figure 1: the errors of three Riemann sums of exp over [0, 1], from a table, one line for each rule
@@ -31,3 +32,16 @@ xaxis!(c3; name = "x", min = 0, max = 1)
 yaxis!(c3; name = "f(x)")
 option!(c3; dataZoom = [(type = "slider",), (type = "inside",)], grid = (bottom = 80,))
 save_html("figure3.html", c3)
+
+# Figure 4: (z - 1)/(z^2 + 1) by domain colouring: a zero at 1, poles at i and -i (photographed at 900 x 500)
+c4 = domain_colouring(z -> (z - 1) / (z^2 + 1))
+title!(c4, "(z - 1)/(z^2 + 1)")
+save_html("figure4.html", c4)
+
+# Figure 5: the two sheets of the square root, a surface given by parameters (photographed at 900 x 500)
+r = range(0.02, 2; length = 30)
+θ = range(0, 4π; length = 161)
+c5 = surface([r * cos(t) for r in r, t in θ], [r * sin(t) for r in r, t in θ], [sqrt(r) * sin(t / 2) for r in r, t in θ];
+    names = ("Re z", "Im z", "Im √z"))
+title!(c5, "The two sheets of √z")
+save_html("figure5.html", c5)

@@ -4,21 +4,23 @@
 Charts of Apache ECharts written from Julia, with nothing but JSON.jl and Tables.jl. A chart is the option of
 ECharts, a tree of keys and values, kept as a `Dict`: [`echart`](@ref) starts one, [`line!`](@ref),
 [`scatter!`](@ref) and [`bar!`](@ref) add series from vectors or from the columns of a table, [`waterfall`](@ref)
-draws a running total step by step, [`catalogue`](@ref) lists every chart type, and [`title!`](@ref),
+draws a running total step by step, [`domain_colouring`](@ref) a function of a complex variable by colour,
+[`surface`](@ref) a surface in three dimensions, [`catalogue`](@ref) lists every chart type, and [`title!`](@ref),
 [`xaxis!`](@ref), [`yaxis!`](@ref), [`legend!`](@ref) and [`option!`](@ref) set the rest. Any key of ECharts'
 option can be given, as it is named there.
 
 A chart is shown as its option, under the type `application/vnd.pollis.echarts+json`, which Pollis draws with its own
 copy of ECharts in notebooks and in its Plots tab; and as HTML, which loads ECharts from a public address, for
-Jupyter, Google Colab and web pages. [`save_html`](@ref) writes a chart as a page of its own.
+Jupyter, Google Colab and web pages. Charts in three dimensions are drawn by ECharts GL, which Pollis has beside
+ECharts and the HTML loads when a chart needs it. [`save_html`](@ref) writes a chart as a page of its own.
 """
 module PollisECharts
 
 using JSON
 using Tables
 
-export EChart, echart, line, line!, scatter, scatter!, bar, bar!, waterfall, catalogue, title!, xaxis!, yaxis!, legend!, option!,
-    html, save_html
+export EChart, echart, line, line!, scatter, scatter!, bar, bar!, waterfall, domain_colouring, surface, catalogue, title!,
+    xaxis!, yaxis!, legend!, option!, html, save_html
 
 """The type a chart is shown as in Pollis: its option and height as JSON, drawn by Pollis's copy of ECharts."""
 const MIME_TYPE = "application/vnd.pollis.echarts+json"
@@ -28,6 +30,12 @@ const ECHARTS_VERSION = "6.0.0"
 
 """Where the HTML of a chart loads ECharts from, outside Pollis."""
 const ECHARTS_URL = "https://cdn.jsdelivr.net/npm/echarts@$(ECHARTS_VERSION)/dist/echarts.min.js"
+
+"""The version of ECharts GL, the extension of ECharts for charts in three dimensions, as Pollis has it."""
+const ECHARTS_GL_VERSION = "2.1.0"
+
+"""Where the HTML of a chart in three dimensions loads ECharts GL from, outside Pollis."""
+const ECHARTS_GL_URL = "https://cdn.jsdelivr.net/npm/echarts-gl@$(ECHARTS_GL_VERSION)/dist/echarts-gl.min.js"
 
 """
     EChart
@@ -219,11 +227,27 @@ option!(c::EChart, option::Union{AbstractDict,NamedTuple}) = (merge_into!(c.opti
 # registers it with register_chart_type!
 include("catalogue.jl")
 include("catalogue/waterfall.jl")
+include("catalogue/domain_colouring.jl")
+include("catalogue/surface.jl")
+
+"""The series of ECharts GL, and the components that hold them."""
+const GL_SERIES = ("surface", "scatter3D", "bar3D", "line3D", "lines3D", "polygons3D", "map3D", "scatterGL", "graphGL", "flowGL", "linesGL")
+const GL_COMPONENTS = ("grid3D", "globe", "geo3D", "mapbox3D")
+
+"""Whether the chart `c` needs ECharts GL: a series or a component of it in its option."""
+function uses_gl(c::EChart)
+    any(k -> haskey(c.option, k), GL_COMPONENTS) && return true
+    series = get(c.option, "series", Any[])
+    return any(s -> s isa AbstractDict && get(s, "type", "") in GL_SERIES, series isa AbstractVector ? series : Any[series])
+end
+
+"""What a chart is drawn from: its option, its height, and whether it needs ECharts GL."""
+spec(c::EChart) = (d = Dict{String,Any}("option" => c.option, "height" => c.height); uses_gl(c) && (d["gl"] = true); d)
 
 # The JSON of a chart, safe inside a <script>: a "</" in a string must not end it
-json_of(c::EChart) = replace(JSON.json(Dict("option" => c.option, "height" => c.height)), "</" => "<\\/")
+json_of(c::EChart) = replace(JSON.json(spec(c)), "</" => "<\\/")
 
-Base.show(io::IO, ::MIME{Symbol(MIME_TYPE)}, c::EChart) = print(io, JSON.json(Dict("option" => c.option, "height" => c.height)))
+Base.show(io::IO, ::MIME{Symbol(MIME_TYPE)}, c::EChart) = print(io, JSON.json(spec(c)))
 
 const COUNTER = Ref(0)
 
@@ -246,8 +270,8 @@ const LOG_LABELS = """
 """
     html(c::EChart)
 
-The HTML of `c`: a `<div>` and a script that draws the chart in it with ECharts, loaded once from jsDelivr. It is the
-chart as Jupyter, Google Colab and web pages show it.
+The HTML of `c`: a `<div>` and a script that draws the chart in it with ECharts, loaded once from jsDelivr, and
+ECharts GL too for a chart in three dimensions. It is the chart as Jupyter, Google Colab and web pages show it.
 """
 function html(c::EChart)
     id = "pollis-echart-$(time_ns())-$(COUNTER[] += 1)"
@@ -264,14 +288,25 @@ function html(c::EChart)
         chart.setOption(spec.option);
         new ResizeObserver(function () { chart.resize(); }).observe(el);
       };
-      if (window.echarts) { draw(); return; }
-      var waiting = document.querySelector('script[data-pollis-echarts]');
-      if (waiting) { waiting.addEventListener("load", draw); return; }
-      var s = document.createElement("script");
-      s.src = "$ECHARTS_URL";
-      s.setAttribute("data-pollis-echarts", "");
-      s.addEventListener("load", draw);
-      document.head.appendChild(s);
+      // A script loaded once for every chart of the page, the charts that ask for it while it loads drawn when it is
+      var load = function (url, mark, then) {
+        var s = document.querySelector("script[" + mark + "]");
+        if (s && s.hasAttribute("data-loaded")) { then(); return; }
+        if (!s) {
+          s = document.createElement("script");
+          s.src = url;
+          s.setAttribute(mark, "");
+          s.addEventListener("load", function () { s.setAttribute("data-loaded", ""); });
+          document.head.appendChild(s);
+        }
+        s.addEventListener("load", then);
+      };
+      var withGl = function () {$(uses_gl(c) ? """
+        if (window.echarts.graphicGL) { draw(); return; }
+        load("$ECHARTS_GL_URL", "data-pollis-echarts-gl", draw);""" : " draw();")
+      };
+      if (window.echarts) { withGl(); return; }
+      load("$ECHARTS_URL", "data-pollis-echarts", withGl);
     })();
     </script>
     """
@@ -287,8 +322,8 @@ end
 """
     save_html(path, c::EChart; title = "Chart")
 
-Writes `c` as a web page of its own to `path`, which loads ECharts from jsDelivr when it is opened, and returns
-`path`.
+Writes `c` as a web page of its own to `path`, which loads ECharts, and ECharts GL for a chart in three dimensions,
+from jsDelivr when it is opened, and returns `path`.
 """
 function save_html(path::AbstractString, c::EChart; title::AbstractString = "Chart")
     page = """

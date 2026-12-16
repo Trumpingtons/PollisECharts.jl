@@ -74,9 +74,53 @@ received(c) = JSON.parse(repr(MIME(PollisECharts.MIME_TYPE), c))
         @test_throws DimensionMismatch waterfall(["a"], [1, 2])
     end
 
+    @testset "Domain colouring" begin
+        # Colours worked by hand: hue, saturation and lightness to red, green and blue
+        hex = PollisECharts.hsl_hex
+        @test (hex(0, 1, 0.5), hex(1 / 6, 1, 0.5), hex(1 / 3, 1, 0.5), hex(1 / 2, 1, 0.5), hex(2 / 3, 1, 0.5)) ==
+              ("#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff")
+        @test hex(0.25, 1, 0.5) == "#80ff00"  # 127.5 rounds to 128
+        @test hex(0, 0, 0.5) == "#808080"
+        # At modulus 1 the lightness is 0.08 + 0.84 atan(1) 2/π = 1/2: the pure hue of the argument
+        colour = PollisECharts.domain_colour
+        @test (colour(1.0; lines = false), colour(-1.0; lines = false), colour(1.0im; lines = false)) == ("#ff0000", "#00ffff", "#80ff00")
+        @test colour(1.0) == "#d10000"  # on a level line, log2 1 = 0: lightness 0.82 / 2 = 0.41, red 2 × 0.41 × 255 = 209.1
+        @test colour(0.0) == "#290000"   # lightness 0.08: 0.16 × 255 = 40.8
+        @test (colour(complex(Inf, 0)), colour(complex(NaN, 0))) == ("#ffffff", "#808080")
+        c = domain_colouring(z -> z; n = 5)
+        data = received(c)["option"]["series"][1]["data"]
+        @test length(data) == 25
+        @test data[1]["value"] == [0, 0, 0] && data[1]["itemStyle"]["color"] == colour(-2 - 2im)
+        @test data[25]["value"] == [4, 4, 0] && data[25]["itemStyle"]["color"] == colour(2 + 2im)
+        @test received(c)["option"]["xAxis"]["data"] == ["-2.0", "-1.0", "0.0", "1.0", "2.0"]
+        @test PollisECharts.label_interval.((5, 161, 201, 101, 13)) == (0, 19, 24, 9, 2)
+        @test_throws DimensionMismatch domain_colouring(1:2, 1:3, zeros(ComplexF64, 3, 2))
+        @test !haskey(received(c), "gl")
+    end
+
+    @testset "Surfaces, drawn by ECharts GL" begin
+        g = surface([0, 1, 2], [10, 20], [1 2; 3 4; 5 6])
+        series = received(g)["option"]["series"][1]
+        # Row by row of y, x increasing along each
+        @test series["data"] == [[0, 10, 1], [1, 10, 3], [2, 10, 5], [0, 20, 2], [1, 20, 4], [2, 20, 6]]
+        @test series["parametric"] == false && series["type"] == "surface"
+        @test received(g)["gl"] == true
+        @test (received(g)["option"]["visualMap"]["min"], received(g)["option"]["visualMap"]["max"]) == (1, 6)
+        p = surface([1 2; 3 4], [5 6; 7 8], [9 10; 11 12])
+        @test received(p)["option"]["series"][1]["data"] == [[1, 5, 9, 0, 0], [3, 7, 11, 1, 0], [2, 6, 10, 0, 1], [4, 8, 12, 1, 1]]
+        @test received(p)["option"]["series"][1]["parametric"] == true
+        @test_throws DimensionMismatch surface(1:2, 1:2, zeros(3, 2))
+        @test_throws DimensionMismatch surface(zeros(2, 2), zeros(2, 2), zeros(2, 3))
+        # ECharts GL loaded in HTML only for a chart that needs it, as a series or a component
+        @test occursin(PollisECharts.ECHARTS_GL_URL, html(g))
+        @test !occursin(PollisECharts.ECHARTS_GL_URL, html(line([1, 2], [3, 4])))
+        @test PollisECharts.uses_gl(echart(; grid3D = (;), series = [(type = "scatter3D", data = [[1, 2, 3]])]))
+        @test !PollisECharts.uses_gl(echart(; series = (type = "line", data = [1, 2])))
+    end
+
     @testset "The catalogue" begin
         types = catalogue()
-        @test [t.name for t in types] == ["Line", "Scatter", "Bar", "Waterfall"]
+        @test [t.name for t in types] == ["Line", "Scatter", "Bar", "Waterfall", "Domain Colouring", "Surface"]
         @test all(t -> isdefined(PollisECharts, t.function), types)
         @test all(t -> !isempty(t.description) && !isempty(t.built_from), types)
         @test_throws ArgumentError PollisECharts.register_chart_type!(PollisECharts.ChartType("Again", :waterfall, "d", "b"))
